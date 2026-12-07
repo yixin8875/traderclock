@@ -6,6 +6,7 @@ mod engine;
 mod today;
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration as StdDuration;
 
@@ -31,6 +32,9 @@ use engine::tz::{hm, local_to_utc};
 const LATE_TOLERANCE_SECS: i64 = 5;
 /// 调度线程最长休眠时间。睡眠唤醒后最多这么久就会按墙上时间重算。
 const MAX_WAIT: StdDuration = StdDuration::from_secs(20);
+
+/// 主窗口被销毁后由“打开设置”重新创建时，前端挂载后取走这个标记。
+static SETTINGS_ON_NEXT_OPEN: AtomicBool = AtomicBool::new(false);
 
 /// 托盘图标反映的三种状态。
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -704,10 +708,17 @@ fn main_pos_visible(app: &AppHandle, (x, y): (f64, f64), (w, h): (f64, f64)) -> 
 }
 
 fn open_main(app: &AppHandle) {
+    open_main_inner(app, false)
+}
+
+fn open_main_inner(app: &AppHandle, settings: bool) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+        if settings {
+            let _ = app.emit("open-settings", ());
+        }
         return;
     }
     // 恢复上次的窗口大小和位置；没有记录或已经不在屏幕内时回到默认居中
@@ -721,9 +732,14 @@ fn open_main(app: &AppHandle) {
     let (w, h) = saved_size
         .filter(|(w, h)| w.is_finite() && h.is_finite())
         .map(|(w, h)| (w.clamp(760.0, 10000.0), h.clamp(520.0, 10000.0)))
-        .unwrap_or((880.0, 600.0));
+        .unwrap_or((960.0, 640.0));
     // 关闭即销毁（不是隐藏），释放 WebView 内存。
     // 先隐藏创建，等前端画完第一帧后调用 window_ready 再显示，避免白屏。
+    // 窗口被销毁后重新创建时，前端挂载后通过 take_settings_request 取走标记；
+    // 窗口已经存在时则在上面直接发 open-settings 事件。
+    if settings {
+        SETTINGS_ON_NEXT_OPEN.store(true, Ordering::SeqCst);
+    }
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("TradeClock")
         .inner_size(w, h)
@@ -761,7 +777,7 @@ fn window_ready(window: tauri::WebviewWindow) {
 // ---------------- 悬浮倒计时条 ----------------
 
 const BAR_W: f64 = 236.0;
-const BAR_H: f64 = 30.0;
+const BAR_H: f64 = 36.0;
 
 /// 位置是否落在某个显示器内（拔掉副屏后旧位置可能跑到屏幕外）
 fn bar_pos_visible(app: &AppHandle, (x, y): (f64, f64)) -> bool {
@@ -990,7 +1006,12 @@ fn open_data_dir(s: Ctx) -> Result<(), String> {
 
 #[tauri::command]
 fn open_settings(app: AppHandle) {
-    open_main(&app);
+    open_main_inner(&app, true);
+}
+
+#[tauri::command]
+fn take_settings_request() -> bool {
+    SETTINGS_ON_NEXT_OPEN.swap(false, Ordering::SeqCst)
 }
 
 fn toggle_bar(app: &AppHandle) {
@@ -1004,12 +1025,12 @@ fn show_toast(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("toast") {
         let _ = w.close();
     }
-    let (w, h, margin_x, margin_y) = (340.0, 132.0, 16.0, 60.0);
+    let (w, h, margin_x, margin_y) = (340.0, 132.0, 16.0, 48.0);
     let (x, y) = match app.primary_monitor() {
         Ok(Some(m)) => {
             let sf = m.scale_factor();
             let size = m.size().to_logical::<f64>(sf);
-            (size.width - w - margin_x, size.height - h - margin_y)
+            (size.width - w - margin_x, margin_y)
         }
         _ => (100.0, 100.0),
     };
@@ -1464,7 +1485,8 @@ pub fn run() {
             import_backup,
             reset_config,
             open_data_dir,
-            open_settings
+            open_settings,
+            take_settings_request
         ])
         .setup(|app| {
             let dir = app.path().app_config_dir()?;

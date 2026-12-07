@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { api, type Alert, type Band, type Mark, type Status, type Today } from "../lib/api";
 import { countdown, hmBJ, hmIn, periodLabel } from "../lib/format";
-import { DstBadge, PageHead } from "../components/kit";
+import { DstBadge } from "../components/kit";
 import { Button } from "../components/ui/button";
 import type { PageProps } from "../App";
 
@@ -69,38 +69,25 @@ export default function TodayPage({ cfg }: PageProps) {
 
   return (
     <>
-      <PageHead
-        title="今日"
-        sub={`${month} 月 ${day} 日 ${weekday} · 北京时间`}
-        aside={today && <DstBadge text={today.dst_note} />}
-      />
-
-      <section className="mb-6 grid grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-x-6">
-        <div className={`num text-[60px] font-semibold leading-[0.85] tracking-[-0.02em] ${hot ? "text-amber-ink" : "text-foreground"}`}>
-          {next ? countdown(left) : "--:--"}
-        </div>
-        <div className="min-w-0 pb-0.5">
-          <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
-            {chip && (
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${chip.tone}`}>
-                <i className="h-1.5 w-1.5 rounded-full bg-current" />
-                {chip.label}
-              </span>
-            )}
-            <span>{paused ? `已暂停至 ${hmBJ(status!.paused_until!)}` : "距离下次提醒"}</span>
+      <header className="mb-5 flex items-start justify-between gap-4">
+        <p className="pt-1 text-[11px] leading-4 text-muted-foreground">
+          <span className="num">{month}</span> 月 <span className="num">{day}</span> 日 {weekday} · 北京时间
+        </p>
+        <div className="flex flex-none flex-col items-end gap-1">
+          <div className="flex items-center gap-2">
+            {today && <DstBadge text={today.dst_note} />}
+            <Button
+              className="h-7 px-2.5 text-[12px]"
+              size="sm"
+              variant={paused ? "secondary" : "signal"}
+              onClick={togglePause}
+            >
+              {paused ? "恢复提醒" : "暂停 15 分钟"}
+            </Button>
           </div>
-          <p className="truncate text-[16px] font-medium leading-6 text-foreground">{next ? describe(next) : "未来 10 天无提醒"}</p>
-          <p className="mt-0.5 text-[12px] text-muted-foreground">
-            {next ? `${next.session} · ` : ""}芝加哥 {hmIn(now, "America/Chicago")}
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-1.5 pb-0.5">
-          <Button className="h-8 px-3 text-[12.5px]" size="sm" variant={paused ? "default" : "outline"} onClick={togglePause}>
-            {paused ? "恢复提醒" : "暂停 15 分钟"}
-          </Button>
           {!paused && (
             <Button
-              className="h-auto p-0 text-[11.5px] text-muted-foreground"
+              className="h-auto p-0 text-[11px] text-muted-foreground"
               size="xs"
               variant="link"
               onClick={pauseToday}
@@ -109,13 +96,34 @@ export default function TodayPage({ cfg }: PageProps) {
             </Button>
           )}
         </div>
+      </header>
+
+      <section className="mb-6 grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-6">
+        <div className={`num text-[56px] font-semibold leading-[0.85] tracking-[-0.02em] ${hot ? "text-amber-ink" : "text-foreground"}`}>
+          {next ? countdown(left) : "--:--"}
+        </div>
+        <div className="min-w-0 pb-0.5">
+          <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+            {chip && (
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${chip.tone}`}>
+                <i className="h-1.5 w-1.5 rounded-full bg-current" />
+                {chip.label}
+              </span>
+            )}
+            <span>{paused ? `已暂停至 ${hmBJ(status!.paused_until!)}` : "距离下次提醒"}</span>
+          </div>
+          <p className="truncate text-[15px] font-medium leading-6 text-foreground">{next ? describe(next) : "未来 10 天无提醒"}</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            {next ? `${next.session} · ` : ""}芝加哥 {hmIn(now, "America/Chicago")}
+          </p>
+        </div>
       </section>
 
       {today && <Timeline today={today} now={now} />}
 
       <div className="mb-1 flex items-baseline justify-between border-b border-border pb-2">
-        <h2 className="text-[13px] font-medium text-foreground">接下来</h2>
-        <span className="text-[11.5px] text-muted-foreground">北京时间</span>
+        <h2 className="text-[13px] font-semibold text-foreground">接下来</h2>
+        <span className="text-[11px] text-muted-foreground">北京时间</span>
       </div>
       {upcoming.length === 0 ? (
         <p className="py-8 text-center text-[13px] text-muted-foreground">未来 10 天暂无提醒</p>
@@ -296,7 +304,7 @@ function Timeline({ today, now }: { today: Today; now: number }) {
   return (
     <div ref={ref} className="relative mb-6 mt-1" style={{ height }} role="group" aria-label="今日时间轴（北京时间）">
       {/* 每 3 小时一条参考线，读时间时不用反复对照底轴 */}
-      {Array.from({ length: 9 }, (_, i) => i * 3).map((h) => (
+      {Array.from({ length: 5 }, (_, i) => i * 6).map((h) => (
         <i key={h} className="absolute w-px bg-border" style={{ left: GUTTER + (h / 24) * plotW, top: TOP, height: axisY - TOP }} />
       ))}
 
@@ -343,7 +351,7 @@ function Timeline({ today, now }: { today: Today; now: number }) {
                 className={`absolute overflow-hidden rounded-[3px] ${BAND_BG[name]}`}
                 style={{ left, top: rowY[i] + (ROW_H - BAND_H) / 2, width: w, height: BAND_H }}
               >
-                {label && <span className="num block px-1.5 text-[10.5px] leading-[14px] text-label-strong">{label}</span>}
+                {label && <span className="num block px-1.5 text-[11px] leading-[14px] text-label-strong">{label}</span>}
               </div>
             );
           }),
@@ -359,7 +367,7 @@ function Timeline({ today, now }: { today: Today; now: number }) {
           <div
             key={h.start}
             title={`休市 ${hmBJ(h.start)}–${to}`}
-            className="halt-stripes absolute overflow-hidden rounded-[3px] text-center text-[10.5px] leading-[14px] text-weekend"
+            className="halt-stripes absolute overflow-hidden rounded-[3px] text-center text-[11px] leading-[14px] text-label-strong"
             style={{ left, top: closedY, width: w, height: EXTRA_H }}
           >
             {fullDay && w > 70 ? today.day_note : w > 60 ? "休市" : w > 15 ? "休" : ""}
@@ -374,7 +382,7 @@ function Timeline({ today, now }: { today: Today; now: number }) {
           <div
             key={r.start}
             title={`风险窗口 ${hmBJ(r.start)}–${hmBJ(r.end)} · ${r.name}`}
-            className="absolute rounded-[3px] bg-danger-solid/15 ring-1 ring-inset ring-danger-solid/35"
+            className="absolute rounded-[3px] bg-danger-solid/10"
             style={{ left, top: riskY + 2, width: w, height: EXTRA_H - 4 }}
           />
         );
@@ -397,14 +405,14 @@ function Timeline({ today, now }: { today: Today; now: number }) {
       })}
 
       <div className="absolute h-px bg-axis" style={{ left: GUTTER, top: axisY, width: plotW }} />
-      {Array.from({ length: 9 }, (_, i) => i * 3).map((h, i) => (
+      {Array.from({ length: 5 }, (_, i) => i * 6).map((h, i) => (
         <span
           key={h}
-          className="num absolute text-[10.5px] text-label"
+          className="num absolute text-[11px] text-label"
           style={{
             left: GUTTER + (h / 24) * plotW,
             top: axisY + 3,
-            transform: i === 0 ? undefined : i === 8 ? "translateX(-100%)" : "translateX(-50%)",
+            transform: i === 0 ? undefined : i === 4 ? "translateX(-100%)" : "translateX(-50%)",
           }}
         >
           {String(h).padStart(2, "0")}
@@ -422,10 +430,10 @@ function Timeline({ today, now }: { today: Today; now: number }) {
         </span>
       ))}
 
-      <div className="absolute w-[2px] rounded-full bg-primary" style={{ left: nowX - 1, top: TOP - 2, height: axisY - TOP + 2 }} />
-      <i className="absolute h-2 w-2 rounded-full bg-primary" style={{ left: nowX - 4, top: axisY - 4 }} />
+      <div className="absolute w-[2px] rounded-full bg-amber" style={{ left: nowX - 1, top: TOP - 2, height: axisY - TOP + 2 }} />
+      <i className="absolute h-2 w-2 rounded-full bg-amber" style={{ left: nowX - 4, top: axisY - 4 }} />
       <span
-        className="num absolute -translate-x-1/2 rounded-full bg-card px-2 text-[10.5px] font-semibold leading-4 text-amber-ink ring-1 ring-primary/30"
+        className="num absolute -translate-x-1/2 rounded-full bg-card px-2 text-[11px] font-semibold leading-4 text-amber-ink ring-1 ring-amber/30"
         style={{ left: Math.min(Math.max(nowX, GUTTER + 24), GUTTER + plotW - 24), top: TOP - 18 }}
       >
         {hmBJ(now)}

@@ -613,10 +613,10 @@ export default function CalendarPage() {
     <div className="flex h-full min-h-0 flex-col">
       <header className="mb-2 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold leading-8 tracking-tight">
+          <h2 className="text-[20px] font-semibold leading-7 tracking-tight">
             <span className="num">{view.year}</span> 年 <span className="num">{view.month}</span> 月
-          </h1>
-          <p className="mt-0.5 text-[12px] text-muted-foreground">
+          </h2>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
             CME · {summary} · 数据 {data?.version || "规则"} · 时间按{tzLabel}
           </p>
         </div>
@@ -688,7 +688,7 @@ export default function CalendarPage() {
       </div>
 
       {layout === "month" ? (
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(20,30,45,.04)]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card">
         <div className="grid grid-cols-7 border-b border-border bg-muted/60 text-center text-[11px] font-medium text-muted-foreground">
           {WEEKDAYS.map((w, i) => (
             <span key={w} className={`py-1.5 ${i >= 5 ? "text-weekend" : ""}`}>

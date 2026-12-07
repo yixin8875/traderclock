@@ -11,8 +11,8 @@ import "./styles.css";
 
 applyUiPrefs(loadUiPrefs());
 
-const ONE_LINE = { w: 236, h: 30 };
-const TWO_LINE = { w: 236, h: 50 };
+const ONE_LINE = { w: 236, h: 36 };
+const TWO_LINE = { w: 236, h: 52 };
 
 function label(s: Status): string {
   const a = s.next;
@@ -155,7 +155,7 @@ function Bar() {
       ? "bg-danger-solid text-white"
       : soon
         ? "bg-amber text-on-amber"
-        : "bg-hud text-hud-ink";
+        : "bg-hud/95 text-hud-ink";
 
   const twoLine = prefs.barStyle !== "one-line";
   const title = [
@@ -172,8 +172,8 @@ function Bar() {
       onMouseDown={onMouseDown}
       title={title}
       style={{ opacity: prefs.barOpacity / 100 }}
-      className={`flex h-screen select-none ${prefs.barLocked ? "cursor-default" : "cursor-move"} ${tone} ${
-        twoLine ? "flex-col justify-center gap-0.5 px-3 py-1" : "items-center gap-2 px-3 text-[13px]"
+      className={`flex h-screen select-none overflow-hidden rounded-[10px] border border-white/12 ${prefs.barLocked ? "cursor-default" : "cursor-move"} ${tone} ${
+        twoLine ? "flex-col justify-center gap-0.5 px-3 py-1" : "items-center gap-2 px-3 text-[12px]"
       }`}
     >
       {twoLine ? (

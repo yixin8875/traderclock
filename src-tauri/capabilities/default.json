@@ -6,6 +6,8 @@
   "permissions": [
     "core:default",
     "core:window:allow-close",
+    "core:window:allow-set-theme",
+    "core:window:allow-set-title",
     "core:window:allow-start-dragging",
     "autostart:allow-enable",
     "autostart:allow-disable",

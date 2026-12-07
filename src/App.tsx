@@ -34,21 +34,71 @@ export default function App() {
   const [settingsTab, setSettingsTab] = useState<SettingsTabId | undefined>();
   const [pendingUpdate, setPendingUpdate] = useState<Update | null>(null);
   const [cfg, setCfg] = useState<Config | null>(null);
-  const [calVer, setCalVer] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     api.getConfig().then(setCfg).catch((e) => setError(String(e)));
-    api.getStatus().then((s) => setCalVer(s.calendar_version));
     const un = listen<Config>("config-changed", (e) => setCfg(e.payload));
-    const unCal = listen("calendar-changed", () => {
-      api.getStatus().then((s) => setCalVer(s.calendar_version));
+    return () => {
+      void un.then((f) => f());
+    };
+  }, []);
+
+  // 托盘/悬浮条双击打开设置时，主窗口按设置页显示
+  useEffect(() => {
+    const un = listen("open-settings", () => {
+      setSettingsTab(undefined);
+      setSettingsOpen(true);
     });
     return () => {
       void un.then((f) => f());
-      void unCal.then((f) => f());
     };
   }, []);
+
+  // 主窗口是被“打开设置”重新创建出来的：事件早于监听注册，改由一次性标记补上
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    void api
+      .takeSettingsRequest()
+      .then((pending) => {
+        if (pending) setSettingsOpen(true);
+      })
+      .catch(() => {
+        // 浏览器预览没有后端命令
+      });
+  }, []);
+
+  // Windows/Linux 用 Ctrl，macOS 用 Command；与原生应用的常见快捷键保持一致
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      if (e.key === ",") {
+        e.preventDefault();
+        setSettingsTab(undefined);
+        setSettingsOpen(true);
+        return;
+      }
+      const index = ["1", "2", "3"].indexOf(e.key);
+      if (index >= 0) {
+        e.preventDefault();
+        setSettingsOpen(false);
+        setPage(PAGES[index].id);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // 窗口标题显示当前区域，而不是应用名
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    const label = settingsOpen ? "设置" : (PAGES.find((p) => p.id === page)?.label ?? "TradeClock");
+    void getCurrentWindow()
+      .setTitle(label)
+      .catch(() => {
+        // 浏览器预览没有窗口 API
+      });
+  }, [page, settingsOpen]);
 
   // 启动后静默检查一次更新：网络不通就安静跳过，用户仍可在“关于与更新”里手动检查
   useEffect(() => {
@@ -69,13 +119,24 @@ export default function App() {
     };
   }, []);
 
-  // 主题/密度在 React 之外也生效：托盘条和浮窗各自读同一份 localStorage
+  // 主题/密度在 React 之外也生效：托盘条和浮窗各自读同一份 localStorage。
+  // 同时把原生标题栏切到同一明暗，避免深色窗口顶着一条白色边框。
   useEffect(() => {
-    applyUiPrefs(loadUiPrefs());
+    const apply = (prefs: UiPrefs) => {
+      applyUiPrefs(prefs);
+      if (isTauriRuntime()) {
+        void getCurrentWindow()
+          .setTheme(prefs.theme === "system" ? null : prefs.theme)
+          .catch(() => {
+            // 浏览器预览没有窗口 API
+          });
+      }
+    };
+    apply(loadUiPrefs());
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onSystemTheme = () => applyUiPrefs(loadUiPrefs());
+    const onSystemTheme = () => apply(loadUiPrefs());
     mq.addEventListener("change", onSystemTheme);
-    const un = listen<UiPrefs>("ui-prefs-changed", (e) => applyUiPrefs(e.payload));
+    const un = listen<UiPrefs>("ui-prefs-changed", (e) => apply(e.payload));
     return () => {
       mq.removeEventListener("change", onSystemTheme);
       void un.then((f) => f());
@@ -145,14 +206,13 @@ export default function App() {
     setSettingsOpen(false);
     setPage(id);
   };
+  const currentLabel = settingsOpen ? "设置" : (PAGES.find((p) => p.id === page)?.label ?? "");
 
   return (
-    <div className="grid h-full grid-cols-[176px_1fr]">
-      <aside className="flex flex-col gap-0.5 border-r border-border bg-sidebar px-3 pb-4 pt-4">
-        <div className="mb-5 flex items-center gap-2 px-2 font-semibold text-sidebar-foreground">
-          <Logo /> TradeClock
-        </div>
+    <div className="flex h-full">
+      <aside className="flex w-[200px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-2.5 py-3">
         <nav className="flex flex-col gap-0.5" aria-label="主导航">
+          <p className="mb-1 px-2 text-[11px] font-medium text-muted-foreground">交易</p>
           {PAGES.map((p) => {
             const active = !settingsOpen && page === p.id;
             return (
@@ -160,42 +220,43 @@ export default function App() {
                 key={p.id}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "nav-item h-auto justify-start gap-2.5 rounded-lg border-transparent px-2 py-2 text-sm font-normal text-muted-foreground hover:text-foreground",
-                  active &&
-                    "bg-card font-semibold text-foreground shadow-xs/5 hover:bg-card dark:bg-accent dark:hover:bg-accent",
+                  "nav-item h-7 justify-start gap-2 rounded-[6px] border-transparent px-2 text-[13px] font-normal",
+                  active
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground hover:bg-sidebar-accent"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
                 variant="ghost"
                 onClick={() => openPage(p.id)}
               >
-                <p.Icon className="size-4 opacity-70" />
+                <p.Icon className={cn("size-4", active ? "text-primary" : "text-muted-foreground")} />
                 {p.label}
               </Button>
             );
           })}
         </nav>
-
-        <div className="mt-auto space-y-2">
-          <p className="px-2 text-[11.5px] leading-5 text-muted-foreground">日历数据 {calVer || "--"}</p>
-          <Button
-            aria-current={settingsOpen ? "page" : undefined}
-            className={cn(
-              "nav-item h-auto w-full justify-start gap-2.5 rounded-lg border-transparent px-2 py-2 text-sm font-normal text-muted-foreground hover:text-foreground",
-              settingsOpen &&
-                "bg-card font-semibold text-foreground shadow-xs/5 hover:bg-card dark:bg-accent dark:hover:bg-accent",
-            )}
-            variant="ghost"
-            onClick={() => {
-              setSettingsTab(undefined);
-              setSettingsOpen(true);
-            }}
-          >
-            <SettingsIcon className="size-4 opacity-70" />
-            设置
-          </Button>
-        </div>
       </aside>
 
-      <main className="overflow-auto px-8 py-5">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-border bg-background/80 px-5 backdrop-blur-xl">
+          <h1 className="truncate text-[13px] font-semibold text-foreground">{currentLabel}</h1>
+          <div className="flex flex-none items-center gap-1">
+            <Button
+              aria-label="设置"
+              className="text-muted-foreground hover:text-foreground"
+              size="icon-sm"
+              title="设置 (Ctrl+,)"
+              variant="ghost"
+              onClick={() => {
+                setSettingsTab(undefined);
+                setSettingsOpen(true);
+              }}
+            >
+              <SettingsIcon className="size-4" />
+            </Button>
+          </div>
+        </header>
+
+        <main className="min-h-0 flex-1 overflow-auto px-6 py-5">
         {pendingUpdate && (
           <Alert className="mb-4 flex items-center justify-between gap-3 py-2" role="status">
             <AlertDescription className="flex flex-row flex-wrap items-center gap-x-1 text-[12.5px] text-foreground">
@@ -232,16 +293,8 @@ export default function App() {
         ) : (
           <ContractsPage cfg={cfg} save={save} />
         )}
-      </main>
+        </main>
+      </div>
     </div>
-  );
-}
-
-function Logo() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
-      <circle cx="10" cy="10" r="8" fill="none" stroke="#F0A020" strokeWidth="2.5" />
-      <path d="M10 5v5l3 2" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
-    </svg>
   );
 }

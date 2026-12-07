@@ -65,7 +65,7 @@ export default function AlertsPage({ cfg, save }: PageProps) {
         <Row label="Windows 系统通知" hint="出现在通知中心">
           <Switch checked={cfg.notify} onChange={(v) => save({ ...cfg, notify: v })} label="Windows 系统通知" />
         </Row>
-        <Row label="屏幕右下角浮窗">
+        <Row label="屏幕右上角浮窗">
           <Switch checked={cfg.toast} onChange={(v) => save({ ...cfg, toast: v })} label="屏幕右下角浮窗" />
         </Row>
         {cfg.toast && (

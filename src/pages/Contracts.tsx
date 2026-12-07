@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { api, type ContractId, type ContractInfo } from "../lib/api";
-import { PageHead, Switch } from "../components/kit";
+import { Switch } from "../components/kit";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -69,11 +69,12 @@ export default function ContractsPage({ cfg, save }: PageProps) {
 
   return (
     <>
-      <PageHead
-        title="合约换月"
-        sub="ES / NQ 按季度换月，GC 和 BTC 按各自合约月规则。手动日期只影响当前合约的换月提醒，不改变合约代码。"
-        aside={<span className="text-[12px] text-muted-foreground">换月前 1 天 / 1 小时提醒</span>}
-      />
+      <div className="mb-4 flex items-start justify-between gap-4">
+        <p className="max-w-[560px] text-[11px] leading-4 text-muted-foreground">
+          ES / NQ 按季度换月，GC 和 BTC 按各自合约月规则。手动日期只影响当前合约的换月提醒，不改变合约代码。
+        </p>
+        <span className="shrink-0 text-[11px] text-muted-foreground">换月前 1 天 / 1 小时提醒</span>
+      </div>
 
       {error && (
         <Alert className="mb-3 py-2" variant="error">
@@ -88,7 +89,7 @@ export default function ContractsPage({ cfg, save }: PageProps) {
           {items.map((item) => {
             const overridden = item.roll_override !== null;
             return (
-              <section key={item.id} className="rounded-xl border border-border bg-card px-4 py-3 shadow-xs/5" data-tick={tick}>
+              <section key={item.id} className="rounded-xl border border-border bg-card px-4 py-3" data-tick={tick}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline gap-x-2">

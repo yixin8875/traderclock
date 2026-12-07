@@ -20,7 +20,7 @@ export interface UiPrefs {
 export const UI_PREFS_KEY = "tradeclock.ui";
 
 export const DEFAULT_UI_PREFS: UiPrefs = {
-  theme: "light",
+  theme: "system",
   density: "comfortable",
   barStyle: "one-line",
   barOpacity: 100,
@@ -32,7 +32,7 @@ export const DEFAULT_UI_PREFS: UiPrefs = {
 /** 导入备份或读取旧 localStorage 时，把任意值收敛成合法偏好。 */
 export function normalizeUiPrefs(raw: Partial<UiPrefs> | null | undefined): UiPrefs {
   const p = raw ?? {};
-  const theme: ThemePref = p.theme === "dark" || p.theme === "light" || p.theme === "system" ? p.theme : "light";
+  const theme: ThemePref = p.theme === "dark" || p.theme === "light" || p.theme === "system" ? p.theme : "system";
   const barStyle: BarStyle =
     p.barStyle === "two-line" || p.barStyle === "news-line" ? p.barStyle : "one-line";
   const startPage: StartPage =

@@ -167,4 +167,9 @@ export const api = {
   resetConfig: () => invoke<Config>("reset_config"),
   openDataDir: () => invoke<void>("open_data_dir"),
   openSettings: () => invoke<void>("open_settings"),
+  /**
+   * 主窗口因“打开设置”被重新创建时，取走一次性标记。
+   * 窗口已存在的情况下走 open-settings 事件，这里返回 false。
+   */
+  takeSettingsRequest: () => invoke<boolean>("take_settings_request"),
 };

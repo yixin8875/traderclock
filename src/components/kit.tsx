@@ -8,30 +8,18 @@ import { Switch as CossSwitch } from "./ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { cn } from "../lib/utils";
 
-export function PageHead({ title, sub, aside }: { title: string; sub?: ReactNode; aside?: ReactNode }) {
-  return (
-    <header className="page-head mb-5 flex items-start justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="text-[20px] font-semibold leading-7 tracking-tight text-foreground">{title}</h1>
-        {sub && <p className="mt-1 text-[12.5px] leading-5 text-muted-foreground">{sub}</p>}
-      </div>
-      {aside && <div className="flex flex-none items-center gap-2 pt-1.5">{aside}</div>}
-    </header>
-  );
-}
-
 export function Group({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn("group mb-5", className)}>
       {title && <h2 className="mb-2 px-1 text-[12.5px] font-medium text-muted-foreground">{title}</h2>}
-      <div className="rounded-xl border border-border bg-card px-4 shadow-xs/5">{children}</div>
+      <div className="rounded-xl border border-border bg-card px-4">{children}</div>
     </section>
   );
 }
 
 export function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
   return (
-    <div className="row flex items-center justify-between gap-4 border-b border-border py-3 text-sm last:border-b-0">
+    <div className="row flex min-h-11 items-center justify-between gap-4 border-b border-border py-2.5 text-[13px] last:border-b-0">
       <span className="min-w-0">
         {label}
         {hint && <span className="num ml-2 text-[12.5px] text-muted-foreground">{hint}</span>}
